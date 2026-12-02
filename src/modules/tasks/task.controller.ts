@@ -222,7 +222,6 @@ export const getTaskDetailsController: RequestHandler = async (req, res) => {
     // 3. Call service
 
     const task = await getTaskDetails(supabase, taskId);
-
     // 4. Return successful response
 
     res.status(200).json({

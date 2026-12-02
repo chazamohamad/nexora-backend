@@ -729,6 +729,7 @@ export async function getTaskComments(
   const authorsMap = new Map(
     (authors ?? []).map((author) => [author.id, author]),
   );
+  console.log("authorsMap", authorsMap);
 
   const commentsWithAuthors = comments.map((comment) => ({
     ...comment,
