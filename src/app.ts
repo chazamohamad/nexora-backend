@@ -4,6 +4,8 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import authRoutes from "./routes/auth.routes.js";
 import taskRoutes from "./modules/tasks/task.routes.js";
+import membersRoutes from "./modules/members/members.routes.js";
+import invitationsRoutes from "./modules/invitations/invitations.routes.js";
 
 const app = express();
 
@@ -31,6 +33,10 @@ app.use("/api/auth", authRoutes);
 // Task Management Routes
 app.use("/api", taskRoutes);
 
+// Workspace Members Routes
+app.use("/api", membersRoutes);
+// Workspace Invitations Routes
+app.use("/api", invitationsRoutes);
 // Health Check API
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
