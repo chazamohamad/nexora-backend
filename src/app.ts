@@ -4,7 +4,11 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import authRoutes from "./routes/auth.routes.js";
 import taskRoutes from "./modules/tasks/task.routes.js";
+
 import workspaceRoutes from "./modules/workspaces/workspace.routes.js";
+
+import membersRoutes from "./modules/members/members.routes.js";
+import invitationsRoutes from "./modules/invitations/invitations.routes.js";
 
 const app = express(); //ansha2na express app instance la e2dr estaamela la routes w endpoints w configuration w middlewares..
 
@@ -33,6 +37,12 @@ app.use("/api/auth", authRoutes);
 app.use("/api", taskRoutes);
 
 app.use("/api", workspaceRoutes);
+
+// Workspace Members Routes
+app.use("/api", membersRoutes);
+
+// Workspace Invitations Routes
+app.use("/api", invitationsRoutes);
 
 // Health Check API
 app.get("/api/health", (_req, res) => {
