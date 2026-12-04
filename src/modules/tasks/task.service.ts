@@ -61,6 +61,143 @@ async function verifyWorkspaceMembership(
 }
 
 // ==========================================
+// GET GLOBAL TASK COUNTS
+// ==========================================
+
+export async function getGlobalTaskCounts(supabase: SupabaseClient) {
+  // 1. Count pending tasks (in_progress + in_review)
+
+  const pendingQuery = supabase
+    .from("tasks")
+    .select("id", {
+      count: "exact",
+      head: true,
+    })
+    .in("status", ["in_progress", "in_review", "todo"]);
+
+  // 2. Count completed tasks (done)
+
+  const completedQuery = supabase
+    .from("tasks")
+    .select("id", {
+      count: "exact",
+      head: true,
+    })
+    .eq("status", "done");
+
+  // 3. Count all tasks across accessible workspaces
+
+  const totalQuery = supabase.from("tasks").select("id", {
+    count: "exact",
+    head: true,
+  });
+
+  // 4. Execute all queries in parallel
+
+  const [pendingResult, completedResult, totalResult] = await Promise.all([
+    pendingQuery,
+    completedQuery,
+    totalQuery,
+  ]);
+
+  // 5. Handle database errors
+
+  if (pendingResult.error || completedResult.error || totalResult.error) {
+    console.error("Get global task counts failed:", {
+      pendingError: pendingResult.error,
+      completedError: completedResult.error,
+      totalError: totalResult.error,
+    });
+
+    throw new TaskServiceError(500, "Failed to retrieve global task counts");
+  }
+
+  // 6. Return task counts
+
+  return {
+    pending: pendingResult.count ?? 0,
+    completed: completedResult.count ?? 0,
+    total: totalResult.count ?? 0,
+  };
+}
+
+// ==========================================
+// GET WORKSPACE TASK COUNTS
+// ==========================================
+
+export async function getWorkspaceTaskCounts(
+  supabase: SupabaseClient,
+  workspaceId: string,
+): Promise<{
+  todo: number;
+  in_progress: number;
+  in_review: number;
+  done: number;
+}> {
+  // 1. Verify workspace membership
+
+  await verifyWorkspaceMembership(supabase, workspaceId);
+
+  // 2. Create count queries
+
+  const todoQuery = supabase
+    .from("tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .eq("status", "todo");
+
+  const inProgressQuery = supabase
+    .from("tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .eq("status", "in_progress");
+
+  const inReviewQuery = supabase
+    .from("tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .eq("status", "in_review");
+
+  const doneQuery = supabase
+    .from("tasks")
+    .select("id", { count: "exact", head: true }) //count exact btehsub l3adad lda2i2,head true ma btraje3 row btraje3 count
+    .eq("workspace_id", workspaceId)
+    .eq("status", "done");
+
+  // 3. Execute all queries
+
+  const [todoResult, inProgressResult, inReviewResult, doneResult] =
+    await Promise.all([todoQuery, inProgressQuery, inReviewQuery, doneQuery]); //promise.all btnafez lquery bl tawezi ma byntro ba3don
+
+  // 4. Handle database errors
+
+  if (
+    todoResult.error ||
+    inProgressResult.error ||
+    inReviewResult.error ||
+    doneResult.error
+  ) {
+    console.error("Get workspace task counts failed:", {
+      todoError: todoResult.error,
+      inProgressError: inProgressResult.error,
+      inReviewError: inReviewResult.error,
+      doneError: doneResult.error,
+    });
+
+    throw new TaskServiceError(500, "Failed to retrieve workspace task counts");
+  }
+
+  // 5. Return counts
+
+  return {
+    todo: todoResult.count ?? 0,
+    in_progress: inProgressResult.count ?? 0,
+    in_review: inReviewResult.count ?? 0,
+    done: doneResult.count ?? 0,
+  };
+}
+
+// ==========================================
 // GET WORKSPACE TASKS
 // ==========================================
 
@@ -134,7 +271,7 @@ export async function getWorkspaceTasks(
 
   query = query
 
-    .order("created_at", {
+    .order("due_date", {
       ascending,
     })
 

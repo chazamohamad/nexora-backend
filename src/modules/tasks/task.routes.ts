@@ -5,6 +5,8 @@ import { authenticate } from "../../middlewares/auth.middleware.js";
 import { validate } from "../../middlewares/validate.middleware.js";
 
 import {
+  getGlobalTaskCountsSchema,
+  getWorkspaceTaskCountsSchema,
   getWorkspaceTasksSchema,
   createTaskSchema,
   getTaskDetailsSchema,
@@ -17,6 +19,8 @@ import {
 } from "./task.validation.js";
 
 import {
+  getGlobalTaskCountsController,
+  getWorkspaceTaskCountsController,
   getWorkspaceTasksController,
   createTaskController,
   getTaskDetailsController,
@@ -29,6 +33,67 @@ import {
 } from "./task.controller.js";
 
 const router = Router();
+
+// ==========================================
+// WORKSPACE TASK COUNTS
+// ==========================================
+
+/**
+ * @openapi
+ * /api/workspaces/{id}/tasks/count:
+ *   get:
+ *     tags:
+ *       - Tasks
+ *     summary: Get workspace task counts
+ *     description: Retrieve the number of tasks for each status in a specific workspace. The authenticated user must be an active workspace member.
+ *
+ *     security:
+ *       - bearerAuth: []
+ *
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Workspace UUID
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *
+ *     responses:
+ *       200:
+ *         description: Workspace task counts retrieved successfully.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               message: Workspace task counts retrieved successfully
+ *               data:
+ *                 todo: 3
+ *                 in_progress: 5
+ *                 in_review: 2
+ *                 done: 10
+ *
+ *       400:
+ *         description: Invalid workspace ID.
+ *
+ *       401:
+ *         description: Missing or invalid access token.
+ *
+ *       403:
+ *         description: User is not an active member of this workspace.
+ *
+ *       500:
+ *         description: Internal server error.
+ */
+
+// GET: Retrieve task counts for a specific workspace
+
+router.get(
+  "/workspaces/:id/tasks/count",
+  authenticate,
+  validate(getWorkspaceTaskCountsSchema),
+  getWorkspaceTaskCountsController,
+);
 
 // ==========================================
 // WORKSPACE TASKS - GET & POST
@@ -228,6 +293,47 @@ router.delete(
   authenticate,
   validate(deleteTaskSchema),
   deleteTaskController,
+);
+
+/**
+ * @openapi
+ * /api/tasks/count:
+ *   get:
+ *     tags:
+ *       - Tasks
+ *     summary: Get global task counts
+ *     description: Retrieve task counts across all workspaces where the authenticated user is a member.
+ *
+ *     security:
+ *       - bearerAuth: []
+ *
+ *     responses:
+ *       200:
+ *         description: Task counts retrieved successfully.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               message: Task counts retrieved successfully
+ *               data:
+ *                 pending: 12
+ *                 completed: 8
+ *                 total: 20
+ *
+ *       401:
+ *         description: Missing or invalid access token.
+ *
+ *       500:
+ *         description: Internal server error.
+ */
+
+// GET: Retrieve global task counts
+
+router.get(
+  "/tasks/count",
+  authenticate,
+  validate(getGlobalTaskCountsSchema),
+  getGlobalTaskCountsController,
 );
 
 // ==========================================
@@ -564,24 +670,6 @@ router.post(
   createTaskCommentController,
 );
 
-// PATCH: Update task comment
-
-router.patch(
-  "/tasks/:id/comments/:commentId",
-  authenticate,
-  validate(updateTaskCommentSchema),
-  updateTaskCommentController,
-);
-
-// DELETE: Delete task comment
-
-router.delete(
-  "/tasks/:id/comments/:commentId",
-  authenticate,
-  validate(deleteTaskCommentSchema),
-  deleteTaskCommentController,
-);
-
 /**
  * @openapi
  * /api/tasks/{id}/comments/{commentId}:
@@ -681,5 +769,22 @@ router.delete(
  *       500:
  *         description: Internal server error.
  */
+// PATCH: Update task comment
+
+router.patch(
+  "/tasks/:id/comments/:commentId",
+  authenticate,
+  validate(updateTaskCommentSchema),
+  updateTaskCommentController,
+);
+
+// DELETE: Delete task comment
+
+router.delete(
+  "/tasks/:id/comments/:commentId",
+  authenticate,
+  validate(deleteTaskCommentSchema),
+  deleteTaskCommentController,
+);
 
 export default router;

@@ -27,6 +27,28 @@ const dateSchema = z.string().refine((value) => {
 }, "Invalid date. Expected YYYY-MM-DD");
 
 // ==========================================
+// GET GLOBAL TASK COUNTS VALIDATION
+// ==========================================
+
+export const getGlobalTaskCountsSchema = z.object({
+  params: z.object({}).strict(),
+
+  query: z.object({}).strict(),
+});
+
+// ==========================================
+// GET WORKSPACE TASK COUNTS VALIDATION
+// ==========================================
+
+export const getWorkspaceTaskCountsSchema = z.object({
+  params: z.object({
+    id: uuidSchema,
+  }),
+
+  query: z.object({}).strict(),
+});
+
+// ==========================================
 // GET WORKSPACE TASKS VALIDATION
 // ==========================================
 
