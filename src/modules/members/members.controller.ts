@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 
 import {
   getWorkspaceMembers,
+  getWorkspaceMembersCount,
   updateMemberRole,
   deleteWorkspaceMember,
   MembersServiceError,
@@ -10,6 +11,7 @@ import {
 
 import type {
   GetWorkspaceMembersParams,
+  GetWorkspaceMembersCountParams,
   UpdateMemberRoleParams,
   UpdateMemberRoleInput,
   DeleteWorkspaceMemberParams,
@@ -69,7 +71,60 @@ export const getWorkspaceMembersController: RequestHandler = async (
     });
   }
 };
+// ==========================================
+// GET WORKSPACE MEMBERS COUNT
+// ==========================================
 
+export const getWorkspaceMembersCountController: RequestHandler = async (
+  req,
+  res,
+) => {
+  try {
+    const user = req.user;
+    const supabase = req.supabase;
+
+    if (!user || !supabase) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+      return;
+    }
+
+    const validated = res.locals.validated as {
+      params: GetWorkspaceMembersCountParams;
+    };
+
+    const { id: workspaceId } = validated.params;
+
+    const result = await getWorkspaceMembersCount(
+      supabase,
+      workspaceId,
+      user.id,
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Workspace members count retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Get workspace members count controller error:", error);
+
+    if (error instanceof MembersServiceError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
 // ==========================================
 // UPDATE MEMBER ROLE
 // ==========================================

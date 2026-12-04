@@ -19,6 +19,7 @@ export const getWorkspaceMembersSchema = z.object({
   }),
 });
 
+
 // ==========================================
 // UPDATE MEMBER ROLE VALIDATION
 // ==========================================
@@ -48,6 +49,15 @@ export const deleteWorkspaceMemberSchema = z.object({
 });
 
 // ==========================================
+// GET WORKSPACE MEMBERS COUNT VALIDATION
+// ==========================================
+
+export const getWorkspaceMembersCountSchema = z.object({
+  params: z.object({
+    id: uuidSchema,
+  }),
+});
+// ==========================================
 // EXPORTED TYPES
 // ==========================================
 
@@ -65,4 +75,8 @@ export type UpdateMemberRoleInput = z.infer<
 
 export type DeleteWorkspaceMemberParams = z.infer<
   typeof deleteWorkspaceMemberSchema
+>["params"];
+
+export type GetWorkspaceMembersCountParams = z.infer<
+  typeof getWorkspaceMembersCountSchema
 >["params"];

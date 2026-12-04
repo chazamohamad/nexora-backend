@@ -6,12 +6,14 @@ import { validate } from "../../middlewares/validate.middleware.js";
 
 import {
   getWorkspaceMembersSchema,
+  getWorkspaceMembersCountSchema,
   updateMemberRoleSchema,
   deleteWorkspaceMemberSchema,
 } from "./members.validation.js";
 
 import {
   getWorkspaceMembersController,
+  getWorkspaceMembersCountController,
   updateMemberRoleController,
   deleteWorkspaceMemberController,
 } from "./members.controller.js";
@@ -55,6 +57,52 @@ router.get(
   getWorkspaceMembersController,
 );
 
+// ==========================================
+// GET WORKSPACE MEMBERS COUNT
+// ==========================================
+
+/**
+ * @swagger
+ * /api/workspaces/{id}/members/count:
+ *   get:
+ *     summary: Get the total number of members in a workspace
+ *     tags: [Workspace Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Workspace members count retrieved successfully
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               message: Workspace members count retrieved successfully
+ *               data:
+ *                 workspace_id: 5ecc5095-4ea5-4c47-8bf9-23ac5d356c59
+ *                 total_members: 8
+ *       400:
+ *         description: Invalid workspace ID
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: User is not a workspace member
+ *       500:
+ *         description: Internal server error
+ */
+
+router.get(
+  "/workspaces/:id/members/count",
+  authenticate,
+  validate(getWorkspaceMembersCountSchema),
+  getWorkspaceMembersCountController,
+);
 // ==========================================
 // UPDATE MEMBER ROLE
 // ==========================================

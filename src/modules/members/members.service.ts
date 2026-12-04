@@ -165,7 +165,67 @@ export async function getWorkspaceMembers(
 
   return members ?? [];
 }
+// ==========================================
+// GET WORKSPACE MEMBERS COUNT
+// ==========================================
 
+export async function getWorkspaceMembersCount(
+  supabase: SupabaseClient,
+  workspaceId: string,
+  userId: string,
+) {
+  // 1. Verify current user membership
+
+  const { data: currentMembership, error: membershipError } =
+    await supabase
+      .from("workspace_members")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", userId)
+      .maybeSingle();
+
+  if (membershipError) {
+    console.error("Membership verification error:", membershipError);
+
+    throw new MembersServiceError(
+      500,
+      "Failed to verify workspace membership",
+    );
+  }
+
+  if (!currentMembership) {
+    throw new MembersServiceError(
+      403,
+      "You are not a member of this workspace",
+    );
+  }
+
+  // 2. Count workspace members (head: true returns only the count, no rows)
+
+  const { count, error: countError } = await supabase
+    .from("workspace_members")
+    .select("id", {
+      count: "exact",
+      head: true,
+    })
+    .eq("workspace_id", workspaceId);
+
+  if (countError) {
+    console.error("Count workspace members error:", countError);
+
+    throw new MembersServiceError(
+      500,
+      "Failed to count workspace members",
+    );
+  }
+
+  // 3. Return the total
+
+  return {
+    workspace_id: workspaceId,
+    total_members: count ?? 0,
+  };
+}
 // ==========================================
 // UPDATE MEMBER ROLE
 // ==========================================
