@@ -4,6 +4,7 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import authRoutes from "./routes/auth.routes.js";
 import taskRoutes from "./modules/tasks/task.routes.js";
+import workspaceRoutes from "./modules/workspaces/workspace.routes.js";
 
 const app = express(); //ansha2na express app instance la e2dr estaamela la routes w endpoints w configuration w middlewares..
 
@@ -30,6 +31,8 @@ app.use("/api/auth", authRoutes);
 
 // Task Management Routes
 app.use("/api", taskRoutes);
+
+app.use("/api", workspaceRoutes);
 
 // Health Check API
 app.get("/api/health", (_req, res) => {
