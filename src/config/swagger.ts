@@ -104,7 +104,7 @@ const options: Options = {
   },
 
   // Swagger reads documentation comments from these files.
-  apis: ["./src/modules/**/*.ts"],
+  apis: ["./src/modules/**/*.ts", "./src/routes/**/*.ts"],
 };
 
 const swaggerSpec = swaggerJsdoc(options);
