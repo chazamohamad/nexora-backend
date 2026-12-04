@@ -4,6 +4,7 @@ import { Router } from "express";
 import { authenticate } from "../../middlewares/auth.middleware.js";
 import {
   getWorkspacesController,
+  getWorkspaceCountController,
   createWorkspaceController,
   getWorkspaceDetailsController,
   updateWorkspaceController,
@@ -11,6 +12,7 @@ import {
 } from "./workspace.controller.js";
 
 import {
+  getWorkspacesSchema,
   createWorkspaceSchema,
   getWorkspaceDetailsSchema,
   updateWorkspaceSchema,
@@ -35,6 +37,15 @@ const router = Router();
  *     description: Retrieve all workspaces where the authenticated user is a member, including their role.
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         required: false
+ *         description: Filter the authenticated user's workspaces by name using a case-insensitive partial match.
+ *         schema:
+ *           type: string
+ *           maxLength: 200
+ *         example: dev
  *     responses:
  *       200:
  *         description: Workspaces retrieved successfully.
@@ -89,9 +100,54 @@ const router = Router();
 router.get(
   "/workspaces",
   authenticate,
+  validate(getWorkspacesSchema),
   getWorkspacesController,
 );
+// ==========================================
+// GET USER WORKSPACE COUNT
+// ==========================================
 
+/**
+ * @openapi
+ * /api/workspaces/count:
+ *   get:
+ *     tags:
+ *       - Workspaces
+ *     summary: Get total user workspaces
+ *     description: Retrieve the total number of workspaces where the authenticated user is a member. This count is independent of workspace search.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Workspace count retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Workspace count retrieved successfully
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     totalWorkspaces:
+ *                       type: integer
+ *                       example: 3
+ *       401:
+ *         description: Missing or invalid access token.
+ *       500:
+ *         description: Internal server error.
+ */
+
+router.get(
+  "/workspaces/count",
+  authenticate,
+  getWorkspaceCountController,
+);
 // ==========================================
 // CREATE WORKSPACE
 // ==========================================

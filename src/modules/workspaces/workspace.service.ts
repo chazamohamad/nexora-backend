@@ -16,11 +16,13 @@ export class WorkspaceServiceError extends Error {
 }
 
 // GET USER WORKSPACES
+
 export async function getWorkspaces(
   supabase: SupabaseClient,
   userId: string,
+  search?: string,
 ) {
-  const { data: memberships, error } = await supabase
+  let query = supabase
     .from("workspace_members")
     .select(`
       role,
@@ -33,8 +35,16 @@ export async function getWorkspaces(
     `)
     .eq("user_id", userId);
 
+  // Apply search filter if provided
+  if (search) {
+    query = query.ilike("workspace.name", `%${search}%`);
+  }
+
+  const { data: memberships, error } = await query;
+
   if (error) {
     console.error("Get workspaces error:", error);
+
     throw new WorkspaceServiceError(
       500,
       "Failed to retrieve workspaces",
@@ -46,7 +56,6 @@ export async function getWorkspaces(
     role: membership.role,
   }));
 }
-
 // GET WORKSPACE DETAILS
 
 export async function getWorkspaceDetails(
@@ -361,3 +370,26 @@ export async function deleteWorkspace(
   };
 }
 
+
+export async function getWorkspaceCount(
+  supabase: SupabaseClient,
+  userId: string,
+) {
+  const { count, error } = await supabase
+    .from("workspace_members")
+    .select("workspace_id", {
+      count: "exact",
+      head: true,
+    })
+    .eq("user_id", userId);
+
+  if (error) {
+    console.error("Get workspace count error:", error);
+    throw new WorkspaceServiceError(
+      500,
+      "Failed to retrieve workspace count",
+    );
+  }
+
+  return count ?? 0;
+}
