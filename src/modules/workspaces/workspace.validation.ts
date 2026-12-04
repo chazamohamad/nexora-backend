@@ -6,6 +6,19 @@ import { z } from "zod";
 // ==========================================
 
 const uuidSchema = z.string().uuid();
+// ==========================================
+// GET WORKSPACES VALIDATION
+// ==========================================
+
+export const getWorkspacesSchema = z.object({
+  query: z.object({
+    search: z.string().trim().max(200).optional(),
+  }),
+});
+
+export type GetWorkspacesQuery = z.infer<
+  typeof getWorkspacesSchema
+>["query"];
 
 // ==========================================
 // CREATE WORKSPACE VALIDATION
