@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
   GetWorkspaceTasksQuery,
+  GetAssignedTasksQuery,
   CreateTaskInput,
   UpdateTaskInput,
   CreateTaskCommentInput,
@@ -157,7 +158,7 @@ export async function getTaskCompletion(
     const { data, error } = await supabase
       .from("tasks")
       .select("created_at, completed_at, status")
-      .lte("created_at", now.toISOString())
+      .lte("created_at", now.toISOString()) //Less Than or Equal
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
 
@@ -354,6 +355,11 @@ export async function getWorkspaceTasks(
 
     .eq("workspace_id", workspaceId);
 
+  // Filter by assigned user
+  if (filters.userId) {
+    query = query.eq("assignee_id", filters.userId);
+  }
+
   // 3. Filter by status
 
   if (filters.status) {
@@ -432,6 +438,102 @@ export async function getWorkspaceTasks(
 
       hasNextPage: filters.page < totalPages,
 
+      hasPreviousPage: filters.page > 1 && total > 0,
+    },
+  };
+}
+
+// ==========================================
+// GET MY ASSIGNED TASKS
+// ==========================================
+
+export async function getAssignedTasks(
+  supabase: SupabaseClient,
+
+  userId: string,
+
+  filters: GetAssignedTasksQuery,
+) {
+  // 1. Initialize database query
+
+  let query = supabase
+    .from("tasks")
+    .select(
+      `
+        *,
+        workspace:workspaces (
+          id,
+          name
+        )
+      `,
+      {
+        count: "exact",
+      },
+    )
+    .eq("assignee_id", userId);
+
+  // 2. Filter by status
+
+  if (filters.status) {
+    query = query.eq("status", filters.status);
+  }
+
+  // 3. Filter by priority
+
+  if (filters.priority) {
+    query = query.eq("priority", filters.priority);
+  }
+
+  // 4. Sort by due date
+
+  const ascending = filters.sortOrder === "asc";
+
+  query = query
+    .order("due_date", {
+      ascending,
+      nullsFirst: false,
+    })
+    .order("id", {
+      ascending: true,
+    });
+
+  // 5. Pagination
+
+  const from = (filters.page - 1) * filters.limit;
+
+  const to = from + filters.limit - 1;
+
+  query = query.range(from, to);
+
+  // 6. Execute database query
+
+  const { data: tasks, error: tasksError, count } = await query;
+
+  // 7. Handle database errors
+
+  if (tasksError) {
+    console.error("Get assigned tasks failed:", tasksError);
+
+    throw new TaskServiceError(500, "Failed to retrieve assigned tasks");
+  }
+
+  // 8. Calculate pagination metadata
+
+  const total = count ?? 0;
+
+  const totalPages = Math.ceil(total / filters.limit);
+
+  // 9. Return results
+
+  return {
+    tasks: tasks ?? [],
+
+    pagination: {
+      page: filters.page,
+      limit: filters.limit,
+      total,
+      totalPages,
+      hasNextPage: filters.page < totalPages,
       hasPreviousPage: filters.page > 1 && total > 0,
     },
   };

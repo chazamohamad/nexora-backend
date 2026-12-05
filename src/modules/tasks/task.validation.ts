@@ -73,6 +73,8 @@ export const getWorkspaceTasksSchema = z.object({
 
   query: z
     .object({
+      userId: uuidSchema.optional(),
+
       status: taskStatusSchema.optional(),
 
       priority: taskPrioritySchema.optional(),
@@ -85,6 +87,28 @@ export const getWorkspaceTasksSchema = z.object({
         .optional(),
 
       sortOrder: z.enum(["asc", "desc"]).default("desc"),
+
+      page: z.coerce.number().int().min(1).default(1),
+
+      limit: z.coerce.number().int().min(1).max(100).default(20),
+    })
+    .strict(),
+});
+
+// ==========================================
+// GET MY ASSIGNED TASKS VALIDATION
+// ==========================================
+
+export const getAssignedTasksSchema = z.object({
+  params: z.object({}).strict(),
+
+  query: z
+    .object({
+      status: taskStatusSchema.optional(),
+
+      priority: taskPrioritySchema.optional(),
+
+      sortOrder: z.enum(["asc", "desc"]).default("asc"),
 
       page: z.coerce.number().int().min(1).default(1),
 
@@ -289,3 +313,7 @@ export type GetTaskDetailsParams = z.infer<
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>["body"];
 
 export type DeleteTaskParams = z.infer<typeof deleteTaskSchema>["params"];
+
+export type GetAssignedTasksQuery = z.infer<
+  typeof getAssignedTasksSchema
+>["query"];

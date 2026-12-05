@@ -8,6 +8,7 @@ import {
   getGlobalTaskCountsSchema,
   getWorkspaceTaskCountsSchema,
   getWorkspaceTasksSchema,
+  getAssignedTasksSchema,
   createTaskSchema,
   getTaskDetailsSchema,
   updateTaskSchema,
@@ -23,6 +24,7 @@ import {
   getGlobalTaskCountsController,
   getWorkspaceTaskCountsController,
   getWorkspaceTasksController,
+  getAssignedTasksController,
   createTaskController,
   getTaskDetailsController,
   updateTaskController,
@@ -109,7 +111,7 @@ router.get(
  *     tags:
  *       - Tasks
  *     summary: Get workspace tasks
- *     description: Retrieve workspace tasks with filtering, searching, sorting and pagination.
+ *     description: Retrieve workspace tasks with filtering by assigned user, status and priority, searching, sorting and pagination.
  *
  *     security:
  *       - bearerAuth: []
@@ -122,6 +124,15 @@ router.get(
  *         schema:
  *           type: string
  *           format: uuid
+ *
+ *       - in: query
+ *         name: userId
+ *         required: false
+ *         description: Filter tasks assigned to a specific user within the workspace.
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         example: 72c21af0-582b-4a66-a71a-52eabc41ec91
  *
  *       - in: query
  *         name: status
@@ -448,6 +459,136 @@ router.get(
   authenticate,
   validate(getTaskCompletionSchema),
   getTaskCompletionController,
+);
+
+// ==========================================
+// GET MY ASSIGNED TASKS
+// ==========================================
+
+/**
+ * @openapi
+ * /api/tasks/assigned:
+ *   get:
+ *     tags:
+ *       - Tasks
+ *     summary: Get my assigned tasks
+ *     description: >
+ *       Retrieve tasks assigned to the authenticated user
+ *       across all workspaces where the user is a member.
+ *       Supports filtering by status and priority,
+ *       sorting by due date, and pagination.
+ *       Includes workspace information for each task.
+ *
+ *     security:
+ *       - bearerAuth: []
+ *
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         required: false
+ *         description: Filter tasks by status.
+ *         schema:
+ *           type: string
+ *           enum: [todo, in_progress, in_review, done]
+ *
+ *       - in: query
+ *         name: priority
+ *         required: false
+ *         description: Filter tasks by priority.
+ *         schema:
+ *           type: string
+ *           enum: [low, medium, high]
+ *
+ *       - in: query
+ *         name: sortOrder
+ *         required: false
+ *         description: Sort tasks by due date. Tasks without a due date appear last.
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of tasks per page.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *
+ *     responses:
+ *       200:
+ *         description: Assigned tasks retrieved successfully.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               message: Assigned tasks retrieved successfully
+ *               data:
+ *                 tasks:
+ *                   - id: 5ecc5095-4ea5-4c47-8bf9-23ac5d356c59
+ *                     workspace_id: 02d006e5-acc9-44ec-beb4-53d4e99e31f6
+ *                     title: Implement Dashboard API
+ *                     description: Develop dashboard endpoints
+ *                     status: in_progress
+ *                     priority: high
+ *                     assignee_id: 72c21af0-582b-4a66-a71a-52eabc41ec91
+ *                     due_date: '2026-12-15'
+ *                     completed_at: null
+ *                     workspace:
+ *                       id: 02d006e5-acc9-44ec-beb4-53d4e99e31f6
+ *                       name: Development
+ *                 pagination:
+ *                   page: 1
+ *                   limit: 20
+ *                   total: 1
+ *                   totalPages: 1
+ *                   hasNextPage: false
+ *                   hasPreviousPage: false
+ *
+ *       400:
+ *         description: Invalid query parameters.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Validation failed
+ *
+ *       401:
+ *         description: Missing or invalid access token.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Unauthorized
+ *
+ *       500:
+ *         description: Internal server error.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Failed to retrieve assigned tasks
+ */
+
+// GET: Retrieve my assigned tasks
+
+router.get(
+  "/tasks/assigned",
+  authenticate,
+  validate(getAssignedTasksSchema),
+  getAssignedTasksController,
 );
 
 // ==========================================

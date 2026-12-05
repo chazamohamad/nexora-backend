@@ -5,6 +5,7 @@ import {
   getWorkspaceTaskCounts,
   getTaskCompletion,
   getWorkspaceTasks,
+  getAssignedTasks,
   createWorkspaceTask,
   getTaskDetails,
   updateTask,
@@ -19,6 +20,7 @@ import {
 import type {
   GetTaskCompletionQuery,
   GetWorkspaceTasksQuery,
+  GetAssignedTasksQuery,
   CreateTaskInput,
   GetTaskDetailsParams,
   UpdateTaskInput,
@@ -303,6 +305,69 @@ export const getTaskCompletionController: RequestHandler = async (req, res) => {
     // 6. Handle unexpected errors
 
     console.error("Get task completion controller error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+// ==========================================
+// GET MY ASSIGNED TASKS CONTROLLER
+// ==========================================
+
+export const getAssignedTasksController: RequestHandler = async (req, res) => {
+  // 1. Verify authenticated user and Supabase client
+
+  const user = req.user;
+
+  const supabase = req.supabase;
+
+  if (!user || !supabase) {
+    res.status(401).json({
+      success: false,
+      message: "Unauthorized",
+    });
+
+    return;
+  }
+
+  try {
+    // 2. Get validated query
+
+    const validated = res.locals.validated as {
+      query: GetAssignedTasksQuery;
+    };
+
+    const filters = validated.query;
+
+    // 3. Call service
+
+    const result = await getAssignedTasks(supabase, user.id, filters);
+
+    // 4. Return successful response
+
+    res.status(200).json({
+      success: true,
+      message: "Assigned tasks retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    // 5. Handle known service errors
+
+    if (error instanceof TaskServiceError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+
+      return;
+    }
+
+    // 6. Handle unexpected errors
+
+    console.error("Get assigned tasks controller error:", error);
 
     res.status(500).json({
       success: false,
