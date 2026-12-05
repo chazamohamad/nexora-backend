@@ -16,6 +16,7 @@ import {
   createTaskCommentSchema,
   updateTaskCommentSchema,
   deleteTaskCommentSchema,
+  getTaskCompletionSchema,
 } from "./task.validation.js";
 
 import {
@@ -30,6 +31,7 @@ import {
   createTaskCommentController,
   updateTaskCommentController,
   deleteTaskCommentController,
+  getTaskCompletionController,
 } from "./task.controller.js";
 
 const router = Router();
@@ -334,6 +336,118 @@ router.get(
   authenticate,
   validate(getGlobalTaskCountsSchema),
   getGlobalTaskCountsController,
+);
+
+// ==========================================
+// GET TASK COMPLETION STATISTICS
+// ==========================================
+
+/**
+ * @openapi
+ * /api/tasks/completion:
+ *   get:
+ *     tags:
+ *       - Tasks
+ *     summary: Get task completion statistics
+ *     description: >
+ *       Retrieve daily task completion percentages across all
+ *       workspaces accessible to the authenticated user.
+ *       Returns one data point per UTC calendar day,
+ *       including today.
+ *       Statistics are reconstructed from existing tasks
+ *       using their creation and current completion dates.
+ *       Deleted and reopened tasks may affect past results.
+ *
+ *     security:
+ *       - bearerAuth: []
+ *
+ *     parameters:
+ *       - in: query
+ *         name: days
+ *         required: false
+ *         description: Number of days to include in the statistics.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 90
+ *           default: 30
+ *         example: 30
+ *
+ *     responses:
+ *       200:
+ *         description: Task completion statistics retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Task completion statistics retrieved successfully
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     days:
+ *                       type: integer
+ *                       example: 30
+ *                     points:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           date:
+ *                             type: string
+ *                             format: date
+ *                             example: '2026-12-01'
+ *                           total:
+ *                             type: integer
+ *                             minimum: 0
+ *                             example: 20
+ *                           completed:
+ *                             type: integer
+ *                             minimum: 0
+ *                             example: 12
+ *                           completionRate:
+ *                             type: number
+ *                             minimum: 0
+ *                             maximum: 100
+ *                             example: 60
+ *
+ *       400:
+ *         description: Invalid query parameters.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Validation failed
+ *
+ *       401:
+ *         description: Missing or invalid access token.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Unauthorized
+ *
+ *       500:
+ *         description: Internal server error.
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: false
+ *               message: Failed to retrieve task completion statistics
+ */
+
+// GET: Retrieve task completion statistics
+
+router.get(
+  "/tasks/completion",
+  authenticate,
+  validate(getTaskCompletionSchema),
+  getTaskCompletionController,
 );
 
 // ==========================================

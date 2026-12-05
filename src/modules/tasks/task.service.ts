@@ -122,6 +122,119 @@ export async function getGlobalTaskCounts(supabase: SupabaseClient) {
 }
 
 // ==========================================
+// GET TASK COMPLETION STATISTICS
+// ==========================================
+
+export async function getTaskCompletion(
+  supabase: SupabaseClient,
+  days: number,
+) {
+  // 1. Define the date range
+
+  const now = new Date();
+
+  const today = new Date(now);
+
+  today.setUTCHours(0, 0, 0, 0); // bt7ot lsa3a 00h:00min:00s.000ms=>ex: 2026-12-05 00:00:00.000
+
+  const startDate = new Date(today);
+
+  startDate.setUTCDate(startDate.getUTCDate() - (days - 1)); //btraje3 hayde lfunction(getUTCDate) ra2em lyum b2alb shaher ex: 5
+
+  // 2. Retrieve accessible tasks
+
+  const tasks: {
+    created_at: string;
+    completed_at: string | null;
+    status: string;
+  }[] = [];
+
+  const pageSize = 500;
+
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("tasks")
+      .select("created_at, completed_at, status")
+      .lte("created_at", now.toISOString())
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+
+    if (error) {
+      console.error("Get task completion failed:", error);
+
+      throw new TaskServiceError(
+        500,
+        "Failed to retrieve task completion statistics",
+      );
+    }
+
+    tasks.push(...(data ?? []));
+
+    if (!data || data.length < pageSize) {
+      break;
+    }
+
+    from += pageSize;
+  }
+
+  // 3. Generate daily completion statistics
+
+  const points = [];
+
+  for (let i = 0; i < days; i++) {
+    const date = new Date(startDate);
+
+    date.setUTCDate(date.getUTCDate() + i);
+
+    const endOfDay = new Date(date);
+
+    endOfDay.setUTCHours(23, 59, 59, 999);
+
+    const cutoff = Math.min(endOfDay.getTime(), now.getTime());
+
+    // 4. Count tasks created by this date
+
+    const existingTasks = tasks.filter(
+      (task) => new Date(task.created_at).getTime() <= cutoff,
+    );
+
+    const total = existingTasks.length;
+
+    // 5. Count completed tasks by this date
+
+    const completed = existingTasks.filter(
+      (task) =>
+        task.status === "done" &&
+        task.completed_at !== null &&
+        new Date(task.completed_at).getTime() <= cutoff,
+    ).length;
+
+    // 6. Calculate completion percentage
+
+    const completionRate =
+      total === 0 ? 0 : Number(((completed / total) * 100).toFixed(2));
+
+    // 7. Add the daily result
+
+    points.push({
+      date: date.toISOString().slice(0, 10),
+      total,
+      completed,
+      completionRate,
+    });
+  }
+
+  // 8. Return statistics
+
+  return {
+    days,
+    points,
+  };
+}
+
+// ==========================================
 // GET WORKSPACE TASK COUNTS
 // ==========================================
 

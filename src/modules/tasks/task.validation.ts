@@ -37,6 +37,20 @@ export const getGlobalTaskCountsSchema = z.object({
 });
 
 // ==========================================
+// GET TASK COMPLETION VALIDATION
+// ==========================================
+
+export const getTaskCompletionSchema = z.object({
+  params: z.object({}).strict(),
+
+  query: z
+    .object({
+      days: z.coerce.number().int().min(1).max(90).default(30),
+    })
+    .strict(),
+});
+
+// ==========================================
 // GET WORKSPACE TASK COUNTS VALIDATION
 // ==========================================
 
@@ -257,6 +271,10 @@ export type DeleteTaskCommentParams = z.infer<
 // ==========================================
 // EXPORTED TYPES
 // ==========================================
+
+export type GetTaskCompletionQuery = z.infer<
+  typeof getTaskCompletionSchema
+>["query"];
 
 export type GetWorkspaceTasksQuery = z.infer<
   typeof getWorkspaceTasksSchema

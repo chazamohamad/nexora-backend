@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 import {
   getGlobalTaskCounts,
   getWorkspaceTaskCounts,
+  getTaskCompletion,
   getWorkspaceTasks,
   createWorkspaceTask,
   getTaskDetails,
@@ -16,6 +17,7 @@ import {
 } from "./task.service.js";
 
 import type {
+  GetTaskCompletionQuery,
   GetWorkspaceTasksQuery,
   CreateTaskInput,
   GetTaskDetailsParams,
@@ -238,6 +240,69 @@ export const getWorkspaceTaskCountsController: RequestHandler = async (
     // 6. Handle unexpected errors
 
     console.error("Get workspace task counts controller error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
+
+// ==========================================
+// GET TASK COMPLETION CONTROLLER
+// ==========================================
+
+export const getTaskCompletionController: RequestHandler = async (req, res) => {
+  // 1. Verify authenticated user and Supabase client
+
+  const user = req.user;
+
+  const supabase = req.supabase;
+
+  if (!user || !supabase) {
+    res.status(401).json({
+      success: false,
+      message: "Unauthorized",
+    });
+
+    return;
+  }
+
+  try {
+    // 2. Get validated query
+
+    const validated = res.locals.validated as {
+      query: GetTaskCompletionQuery;
+    };
+
+    const { days } = validated.query;
+
+    // 3. Call service
+
+    const result = await getTaskCompletion(supabase, days);
+
+    // 4. Return successful response
+
+    res.status(200).json({
+      success: true,
+      message: "Task completion statistics retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    // 5. Handle known service errors
+
+    if (error instanceof TaskServiceError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+
+      return;
+    }
+
+    // 6. Handle unexpected errors
+
+    console.error("Get task completion controller error:", error);
 
     res.status(500).json({
       success: false,
