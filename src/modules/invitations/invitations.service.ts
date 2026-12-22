@@ -45,9 +45,9 @@ function hashInvitationToken(token: string): string {
 }
 
 // A pending invitation past its expiry date is reported as "expired"
-function withEffectiveStatus<
-  T extends { status: string; expires_at: string },
->(invitation: T): T {
+function withEffectiveStatus<T extends { status: string; expires_at: string }>(
+  invitation: T,
+): T {
   if (
     invitation.status === "pending" &&
     new Date(invitation.expires_at).getTime() <= Date.now()
@@ -222,7 +222,6 @@ export async function createWorkspaceInvitation(
     })
     .select(INVITATION_COLUMNS)
     .single();
-
   if (insertError) {
     console.error("Create workspace invitation error:", insertError);
 
@@ -284,10 +283,7 @@ export async function acceptInvitation(
   if (invitationError) {
     console.error("Get invitation error:", invitationError);
 
-    throw new InvitationsServiceError(
-      500,
-      "Failed to retrieve invitation",
-    );
+    throw new InvitationsServiceError(500, "Failed to retrieve invitation");
   }
 
   if (!invitation) {
@@ -304,10 +300,7 @@ export async function acceptInvitation(
   }
 
   if (invitation.status === "revoked") {
-    throw new InvitationsServiceError(
-      410,
-      "This invitation has been revoked",
-    );
+    throw new InvitationsServiceError(410, "This invitation has been revoked");
   }
 
   if (
@@ -320,10 +313,7 @@ export async function acceptInvitation(
       .eq("id", invitation.id)
       .eq("status", "pending");
 
-    throw new InvitationsServiceError(
-      410,
-      "This invitation has expired",
-    );
+    throw new InvitationsServiceError(410, "This invitation has expired");
   }
 
   // 4. Verify email ownership
@@ -355,10 +345,7 @@ export async function acceptInvitation(
   if (claimError) {
     console.error("Claim invitation error:", claimError);
 
-    throw new InvitationsServiceError(
-      500,
-      "Failed to accept invitation",
-    );
+    throw new InvitationsServiceError(500, "Failed to accept invitation");
   }
 
   if (!claimed) {
@@ -370,13 +357,11 @@ export async function acceptInvitation(
 
   // 6. Add the user to the workspace
 
-  const { error: memberError } = await admin
-    .from("workspace_members")
-    .insert({
-      workspace_id: invitation.workspace_id,
-      user_id: currentUserId,
-      role: invitation.role,
-    });
+  const { error: memberError } = await admin.from("workspace_members").insert({
+    workspace_id: invitation.workspace_id,
+    user_id: currentUserId,
+    role: invitation.role,
+  });
 
   if (memberError) {
     console.error("Add workspace member error:", memberError);
@@ -399,10 +384,7 @@ export async function acceptInvitation(
       );
     }
 
-    throw new InvitationsServiceError(
-      500,
-      "Failed to accept invitation",
-    );
+    throw new InvitationsServiceError(500, "Failed to accept invitation");
   }
 
   // 7. Return membership details
@@ -439,10 +421,7 @@ export async function revokeWorkspaceInvitation(
   if (invitationError) {
     console.error("Get invitation error:", invitationError);
 
-    throw new InvitationsServiceError(
-      500,
-      "Failed to retrieve invitation",
-    );
+    throw new InvitationsServiceError(500, "Failed to retrieve invitation");
   }
 
   if (!invitation) {
@@ -473,10 +452,7 @@ export async function revokeWorkspaceInvitation(
   if (revokeError) {
     console.error("Revoke invitation error:", revokeError);
 
-    throw new InvitationsServiceError(
-      500,
-      "Failed to revoke invitation",
-    );
+    throw new InvitationsServiceError(500, "Failed to revoke invitation");
   }
 
   if (!revoked) {

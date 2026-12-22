@@ -65,7 +65,7 @@ async function verifyWorkspaceMembership(
 // ==========================================
 
 export async function getGlobalTaskCounts(supabase: SupabaseClient) {
-  // 1. Count pending tasks (in_progress + in_review)
+  // 1. Count pending tasks (in_progress + in_review + todo)
 
   const pendingQuery = supabase
     .from("tasks")
@@ -366,6 +366,12 @@ export async function getWorkspaceTasks(
     query = query.eq("priority", filters.priority);
   }
 
+  // 5. Filter by assignee
+
+  if (filters.userId) {
+    query = query.eq("assignee_id", filters.userId);
+  }
+
   // 5. Search in title and description
 
   if (filters.search) {
@@ -378,7 +384,7 @@ export async function getWorkspaceTasks(
     );
   }
 
-  // 6. Sort by creation date
+  // 6. Sort by due date
 
   const ascending = filters.sortOrder === "asc";
 

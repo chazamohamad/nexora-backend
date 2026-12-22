@@ -77,6 +77,8 @@ export const getWorkspaceTasksSchema = z.object({
 
       priority: taskPrioritySchema.optional(),
 
+      userId: uuidSchema.optional(),
+
       search: z
         .string()
         .trim()
